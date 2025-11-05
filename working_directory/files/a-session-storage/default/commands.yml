@@ -1,0 +1,26 @@
+inspectit:
+  agent-commands:
+    enabled: true
+    derive-from-http-config-url: true
+    polling-interval: 15s
+    retry:
+      enabled: false
+      time-limit: 1m
+  
+  config:
+    http:
+      frequency: 10s
+      retry:
+        time-limit: 1m
+        
+  instrumentation-feedback:
+    enabled: true
+    include-methods: true
+    include-rules: false
+    
+  self-monitoring:
+    agent-health:
+      validity-period: 1m
+      min-health-check-delay: 1m
+      incident-buffer-size: 12
+    

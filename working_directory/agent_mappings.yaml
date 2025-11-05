@@ -1,0 +1,12 @@
+- name: "Sessions"
+  sourceBranch: "WORKSPACE"
+  sources:
+  - "/a-session-storage"
+  attributes:
+    service: "my-session-agent"
+- name: "No Config"
+  sourceBranch: "LIVE"
+  sources:
+  - "/no_config"
+  attributes:
+    service: ".*"

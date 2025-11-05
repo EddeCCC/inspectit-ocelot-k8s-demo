@@ -1,0 +1,21 @@
+inspectit:
+  exporters:
+    tags:
+      http:
+        enabled: ENABLED
+        port: 9001
+        
+    metrics:
+      influx:
+        enabled: ENABLED
+        endpoint: http://localhost:8086
+        database: inspectit
+        user: admin
+        password: admin
+    
+    tracing:
+      otlp:
+        enabled: ENABLED
+        endpoint: 'http://127.0.0.1:4317'
+        protocol: grpc
+      

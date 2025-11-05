@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Greeting Page</title>
+    <style>
+            body { font-family: Verdana, sans-serif; padding: 2rem; display: none; }
+        #error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+<h1 id="greeting"></h1>
+<button id="changeBtn">Change</button>
+<h3 id="baggage">Baggage:</h3>
+<pre id="headersDisplay"></pre>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<!-- BOOMERANG Plugin -->
+<script src="http://localhost:8080/boomerang/plugins/rt.js"></script>
+<script src="http://localhost:8080/boomerang/boomerang.js"></script>
+<script src="http://localhost:8080/boomerang/plugins/navtiming.js"></script>
+<script src="http://localhost:8080/boomerang/plugins/auto-xhr.js"></script>
+<script src="http://localhost:8080/boomerang/plugins/boomerang-opentelemetry.js"></script>
+
+<script>
+    BOOMR.init({
+        beacon_url: 'http://localhost:8080/beacon/',
+        OpenTelemetry: {
+            samplingRate: 1.0,
+            plugins: {
+                instrument_fetch: true,
+                instrument_xhr: true,
+                instrument_document_load: true,
+                instrument_user_interaction: true,
+                browser_detector: true
+            },
+            plugins_config: {
+                instrument_xhr: {
+                    enabled: true,
+                    path: "",
+                    applyCustomAttributesOnSpan: (span, request) => {}, 
+                    propagateTraceHeaderCorsUrls: [/http:\/\/localhost:8082\.*/],
+                    ignoreUrls: [],
+                    clearTimingResources: false,
+                },
+                instrument_fetch: {
+                    enabled: true,
+                    path: "",
+                    applyCustomAttributesOnSpan: (span, request) => {},
+                    propagateTraceHeaderCorsUrls: [/http:\/\/localhost:8082\.*/],
+                    ignoreUrls: [],
+                    clearTimingResources: false
+                },
+                instrument_document_load: {
+                    enabled: true,
+                    recordTransaction: false
+                }
+            },
+            global_instrumentation: {
+                requestParameter: {
+                    enabled: true
+                }
+            },
+            exporter: {
+                maxQueueSize: 100,
+                maxExportBatchSize: 10,
+                scheduledDelayMillis: 500,
+                exportTimeoutMillis: 30000,
+            },
+            serviceName: "frontend",
+            prototypeExporterPatch: true,
+            propagationHeader: "TRACE_CONTEXT"
+        }
+    });
+    console.warn("plugin version: " + BOOMR.plugins.OpenTelemetry.version);
+</script>
+
+<!-- Main page -->
+<script>
+    let currentName = "";
+    const sessionIdHeader = "demo-session";
+    let sessionId;
+
+    window.onload = () => {
+      fetch('http://localhost:8082/greeting', {
+        method: 'GET',
+        headers: {
+            "Baggage": "browser=Chrome"
+        }
+      })
+        .then(response => {
+          if (!response.ok) throw new Error('Failed to fetch name');
+
+          const baggage = response.headers.get("baggage");
+          setSessionId(baggage);
+          displayHeaders(baggage);
+
+          return response.text();
+        })
+        .then(name => {
+          updateGreeting(name);
+          document.body.style.display = 'block';
+        })
+        .catch(err => {
+        
+          console.error(err);
+        });
+    };
+
+    changeBtn.onclick = () => {
+      const params = new URLSearchParams({ currentName });
+      fetch(`http://localhost:8082/change?${params}`, {
+        method: 'GET',
+        headers: {
+            "demo-session": sessionId,
+        }
+      })
+      .then(response => {
+        if (!response.ok) throw new Error('Change request failed');
+
+        const baggage = response.headers.get("baggage");
+        displayHeaders(baggage);
+
+        return response.text();
+      })
+      .then(newName => {
+        updateGreeting(newName);
+      })
+      .catch(err => {
+        alert('Failed to send change request');
+        console.error(err);
+      });
+
+      getTags();
+      putTags();
+    }
+
+    // Update text message
+    function updateGreeting(name) {
+      currentName = name;
+      document.getElementById('greeting').textContent = 'Hello ' + name;
+    }
+
+    // Display the received baggage header
+    function displayHeaders(baggage) {
+        document.getElementById("headersDisplay").textContent = baggage;
+    }
+
+    // Set the global session id provided by the baggage
+    function setSessionId(baggage) {
+        if (baggage) {
+            const pairs = baggage.split(',');
+            for (const pair of pairs) {
+                const [key, value] = pair.split('=').map(part => part.trim());
+                if (key === 'remote_session_id') {
+                    sessionId = value;
+                    addSessionIdToSpans(sessionId);
+                }
+            }
+        }
+    }
+
+    // Add the session ID to all frontend spans
+    function addSessionIdToSpans(id) {
+        const OT = window.BOOMR.plugins.OpenTelemetry;
+        OT.addVarToSpans("SESSION", id);
+    }
+
+    // Read data tags with the deprecated exporter
+     function getTags() {
+        const xhr = new XMLHttpRequest();
+        const url = "http://localhost:9001/inspectit";
+
+        xhr.open("GET", url);
+        xhr.setRequestHeader(sessionIdHeader, sessionId);
+
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState === XMLHttpRequest.DONE) {
+                if (xhr.status === 200) {
+                    let receivedData = xhr.responseText; // Read received data
+                    console.info(receivedData);
+                } else {
+                    console.error("Error fetching data: ", xhr.status);
+                }
+            }
+        };
+        xhr.send();
+    }
+
+    // Write data tags from the deprecated exporter
+    function putTags() {
+        const data = [
+            { "browser-propagation": "true" },
+        ]
+        const xhr = new XMLHttpRequest();
+        const url = "http://localhost:9001/inspectit";
+
+        xhr.open("PUT", url);
+        xhr.setRequestHeader(sessionIdHeader, sessionId);
+
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState === XMLHttpRequest.DONE) {
+                if (xhr.status === 200) {
+                    console.log("Data fetched successfully!");
+                } else {
+                    console.error("Error fetching data: ", xhr.status);
+                }
+            }
+        };
+        xhr.send(JSON.stringify(data));
+    }
+</script>
+
+</body>
+</html>

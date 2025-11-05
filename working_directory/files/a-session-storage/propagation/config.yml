@@ -1,0 +1,122 @@
+inspectit:
+  logging:
+    debug: false
+    
+  self-monitoring:
+    action-tracing: ONLY_ENABLED
+
+  instrumentation:
+    data:
+      calledURL:
+        up-propagation: GLOBAL
+        down-propagation: JVM_LOCAL
+        session-storage: true
+      
+      browser:
+        down-propagation: GLOBAL
+        session-storage: true
+        
+      stage:
+        up-propagation: GLOBAL
+        
+      remote_session_id:
+        up-propagation: GLOBAL
+        down-propagation: JVM_LOCAL
+        
+      browser-propagation:
+        session-storage: true
+        
+    sessions:
+      session-id-header: demo-session
+      session-limit: 100
+      time-to-live: 5m
+
+    scopes:
+      s_controller:
+        type:
+          name: com.example.backend.demo.controller.GreetingController
+          matcher-mode: STARTS_WITH
+        methods:
+          - name: greeting
+          
+      s_button:
+        type:
+          name: com.example.backend.demo.controller.GreetingController
+          matcher-mode: STARTS_WITH
+        methods:
+          - name: change
+
+      s_randomService:
+        type:
+          name: 'com.example.backend.demo.service.RandomService'
+          matcher-mode: STARTS_WITH
+        methods:
+          - visibility: PUBLIC
+
+      s_serviceCaller:
+        type:
+          name: 'com.example.backend.demo.service.MyService'
+          matcher-mode: STARTS_WITH
+        methods:
+          - visibility: PUBLIC
+
+    rules:
+      'r_greeting':
+        include:
+          'r_trace_method': true
+          'r_method_metric': true
+        scopes:
+          's_controller': true
+        pre-entry:
+          remote_session_id:
+            action: a_assign_value
+            constant-input:
+              value: my-very-awesome-session-id
+        tracing:
+          attributes:
+            BROWSER: browser
+            SESSION: remote_session_id
+            
+      'r_button':
+        include:
+          'r_trace_method': true
+          'r_method_metric': true
+        scopes:
+          's_button': true
+        tracing:
+          attributes:
+            URL: calledURL
+            BROWSER: browser
+            SESSION: remote_session_id
+
+      'r_randomService':
+        include:
+          'r_trace_method': true
+        scopes:
+          's_randomService': true
+        tracing:
+          attributes:
+            URL: calledURL
+            BROWSER: browser
+            SESSION: remote_session_id
+
+      'r_serviceCaller':
+        include:
+          'r_trace_method': true
+        scopes:
+          's_serviceCaller': true
+        entry:
+          'calledURL':
+            action: 'a_assign_value'
+            data-input:
+              'value': _arg0
+        tracing:
+          attributes:
+            URL: calledURL
+            BROWSER: browser
+            SESSION: remote_session_id
+            BROWSER-PROPAGATION: browser-propagation
+        
+  tags:
+    extra:
+      'stage': 'dev'
