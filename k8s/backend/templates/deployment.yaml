@@ -26,5 +26,8 @@ spec:
             - name: SPRING_DATASOURCE_USERNAME
               value: {{ .Values.spring.datasource.username }}
             - name: SPRING_DATASOURCE_PASSWORD
-              value: {{ .Values.spring.datasource.password }}
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
           imagePullPolicy: IfNotPresent
