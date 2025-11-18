@@ -1,0 +1,10 @@
+app:
+  name: frontend
+
+image:
+  repository: demo-frontend
+  tag: latest
+
+service:
+  port: 8000
+  nodePort: 30080

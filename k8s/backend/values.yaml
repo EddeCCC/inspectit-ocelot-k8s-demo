@@ -1,0 +1,15 @@
+app:
+  name: backend
+
+image:
+  repository: demo-backend
+  tag: latest
+
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/users
+    username: user
+    password: password # Also used for postgres, can we use only one source for this data?
+
+service:
+  port: 8082

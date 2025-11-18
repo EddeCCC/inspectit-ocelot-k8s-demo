@@ -1,0 +1,46 @@
+# core API: v1
+# named groups: apps, batch, networking...
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+
+spec:
+  # For multiple DB replicas use operators or Patroni
+  replicas: 1
+
+  selector:
+    matchLabels: # labels which pods belong to this deployment
+      app: postgres
+
+  template:
+    # metadata for created pod
+    metadata:
+      labels: # labels applied for the pods of this deployment, "should" include all matchLabels
+        app: postgres
+
+    # specs for created pod
+    spec:
+
+      # configuration for image (similar to docker-compose)
+      containers:
+        - name: postgres
+          image: postgres:17
+          env:
+            - name: POSTGRES_DB
+              value: users
+            - name: POSTGRES_USER
+              value: user
+            - name: POSTGRES_PASSWORD
+              value: password
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: postgres-storage
+
+      # connects pod to PVC
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc

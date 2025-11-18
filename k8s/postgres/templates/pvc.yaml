@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.app.name }}
+
+spec:
+  accessModes:
+    - ReadWriteOnce # Only one pod writes at a time
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}

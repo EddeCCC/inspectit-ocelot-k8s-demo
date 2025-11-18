@@ -1,0 +1,19 @@
+app:
+  name: postgres
+
+image:
+  repository: postgres
+  tag: 17
+
+postgres:
+  user: user
+  password: password # shouldn't this be more secret?
+  db: users
+
+service:
+  type: ClusterIP
+  port: 5432
+  targetPort: 5432
+
+storage:
+  size: 200Mi

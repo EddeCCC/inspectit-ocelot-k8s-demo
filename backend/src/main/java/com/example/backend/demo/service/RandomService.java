@@ -9,7 +9,7 @@ public class RandomService {
     @Autowired
     private MyService serviceCaller;
 
-    public String getUser() {
+    public String getRandom() {
         return "This is random!";
     }
 
