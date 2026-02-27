@@ -13,3 +13,14 @@ spring:
 
 service:
   port: 8082
+
+agent:
+  inspectit:
+    javaToolOptions:
+      - "-javaagent:/agent/inspectit-ocelot-agent.jar"
+      - "-Dinspectit.service-name=demo-backend"
+      - "-Dinspectit.config.http.url=http://config-server:8090/api/v1/agent/configuration"
+    image:
+      repository: inspectit/inspectit-ocelot-agent
+      tag: 2.7.0
+  mountPath: /agent

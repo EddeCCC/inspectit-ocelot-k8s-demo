@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.app.name }}
+
+spec:
+  selector:
+    app: {{ .Values.app.name }}
+  ports:
+    - port: {{ .Values.service.port }}        # exposed by the service
+      targetPort: {{ .Values.service.port }}  # port of the pod/container
+      nodePort: {{ .Values.service.nodePort }}      # expose to localhost (The range of valid ports is 30000-32767)
+  type: NodePort

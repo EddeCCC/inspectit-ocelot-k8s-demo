@@ -8,13 +8,23 @@ spec:
   selector:
     matchLabels:
       app: {{ .Values.app.name }}
-
   template:
     metadata:
       labels:
         app: {{ .Values.app.name }}
-
     spec:
+
+      # additional container to access agent.jar
+      initContainers:
+        - name: inspectit-agent
+          image: "{{ .Values.agent.inspectit.image.repository }}:{{ .Values.agent.inspectit.image.tag }}"
+          # command to copy the agent.jar into volume
+          command: ["cp", "/inspectit-ocelot-agent.jar", "/agent/inspectit-ocelot-agent.jar"]
+          volumeMounts:
+            - name: agent-volume
+              mountPath: {{ .Values.agent.mountPath }}
+
+      # application
       containers:
         - name: {{ .Values.app.name }}
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
@@ -30,4 +40,14 @@ spec:
                 secretKeyRef:
                   name: postgres-credentials
                   key: password
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ join " " .Values.agent.inspectit.javaToolOptions | quote }}
           imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: agent-volume
+              mountPath: {{ .Values.agent.mountPath }}
+
+      # volume to store agent.jar
+      volumes:
+        - name: agent-volume
+          emptyDir: {}

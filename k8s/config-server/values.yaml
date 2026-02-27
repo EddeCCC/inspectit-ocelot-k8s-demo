@@ -1,0 +1,10 @@
+app:
+  name: inspectit-config-server
+
+image:
+  repository: inspectit/inspectit-ocelot-configurationserver
+  tag: 2.7.0
+
+service:
+  port: 8090
+  nodePort: 30090

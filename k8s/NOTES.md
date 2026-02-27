@@ -4,9 +4,13 @@ Get current context:
 
 `kubectl config current-context`
 
-Load image into kind:
+Load LOCAL image into kind:
 
 `kind load docker-image <image>:<tag> --name <cluster>`
+
+Check loaded images:
+
+`docker exec -it <cluster>-control plane crictl images`
 
 Apply configurations:
 
@@ -26,7 +30,8 @@ Checks logs:
 
 Port-forwarding:
 
-`kubectl port-forward svc/demo-frontend <localhost-port>:<service-port>`
+`kubectl port-forward <service> <localhost-port>:<service-port>`
+e.g. 'kubectl port-forward svc/inspectit-config-server 8090:8090'
 
 Clean:
 
